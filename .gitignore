@@ -62,3 +62,7 @@ reports/
 *.docx
 *.pdf
 *.xlsx
+ngrok-v3-stable-windows-amd64.zip
+ngrok-v3-stable-windows-amd64/
+*.exe
+*.zip
