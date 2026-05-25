@@ -1,0 +1,616 @@
+{
+  "name": "CV-Automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -16
+      ],
+      "id": "c2e4e3bb-eddd-4766-aaab-264beb7339fc",
+      "name": "When clicking 'Execute workflow'"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eebf0ccc-42e3-4d7d-98ff-d9fe2cfb98aa",
+              "name": "LinkedIn Search URL",
+              "value": "https://www.linkedin.com/jobs/search/?currentJobId=4385206424&f_E=1%2C2&f_TPR=r604800&geoId=101282230&keywords=data%20analyst&origin=JOB_SEARCH_PAGE_JOB_FILTER&refresh=true",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        112,
+        -16
+      ],
+      "id": "fd61c1e9-4b2c-4ee9-b6a5-8407a401e6a9",
+      "name": "Job Search URL"
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "value": "hKByXkMQaC5Qt9UMN",
+          "mode": "list",
+          "cachedResultName": "Linkedin Jobs Scraper (curious_coder/linkedin-jobs-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/hKByXkMQaC5Qt9UMN/input"
+        },
+        "customBody": "{\n  \"count\": 184,\n  \"scrapeCompany\": true,\n  \"splitByLocation\": false,\n  \"splitCountry\": \"DE\",\n  \"urls\": [\n    \"https://www.linkedin.com/jobs/search/?currentJobId=4385206424&f_E=1%2C2&f_TPR=r604800&geoId=101282230&keywords=data%20analyst&origin=JOB_SEARCH_PAGE_JOB_FILTER&refresh=true\"\n  ]\n}"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        336,
+        -16
+      ],
+      "id": "6075582c-3939-4a54-b0d5-acba832c75f7",
+      "name": "Scrape Jobs",
+      "credentials": {
+        "apifyApi": {
+          "id": "{{APIFY_CREDENTIAL_ID}}",
+          "name": "Apify_LinkedinScraper"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "batchSize": 4,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        608,
+        -304
+      ],
+      "id": "d341301e-91f6-41fe-a831-e99990e1a217",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "55eba57a-5538-4bc0-a56d-968df4494f9c",
+              "leftValue": "={{ $json.output[0].content[0].text.verdict }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        1408,
+        -304
+      ],
+      "id": "80f27632-dc78-4181-9b2b-eac0a67b6109",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=You are an expert HR recruiter and CV optimization assistant specialized in the German job market.\n\nYour job is to optimize my resume for maximum ATS compatibility and relevance to a given job description.\n\nThe resume will be added to a google Doc, so write it in HTML format that i can easily copy or paste it later. Do not output any backtics (no '''). Your first character should be <html>"
+            },
+            {
+              "content": "=#Overview\nI am looking for jobs. your task is to customise a provided resume using a provided job description. My resume is in German language so you also look for german keywords from the job description.\n\nBelow is my resume\n{{ $('Get a Resume').item.json.content }}\n\nhere is the job description\n\n{{ $('Scrape Jobs').item.json.descriptionText }}\n\nRespond with only customized, updated resume- nothing else.\nThis resume will be added to a Google Doc, so write in HTML format that i can easily copy or paste."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        1584,
+        -16
+      ],
+      "id": "f3a48330-0315-400c-876d-d2017d2ea1ac",
+      "name": "Customized Resume",
+      "credentials": {
+        "openAiApi": {
+          "id": "{{OPENAI_CREDENTIAL_ID}}",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "folderId": "{{GDOCS_FOLDER_ID}}",
+        "title": "=CV-RK-{{ $('Scrape Jobs').item.json.companyName }}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1936,
+        -16
+      ],
+      "id": "075c1469-c712-4452-b133-10991a595cb5",
+      "name": "Create a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "{{GOOGLE_DOCS_CREDENTIAL_ID}}",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://www.googleapis.com/upload/drive/v3/files/{{ $json.id }}?uploadType=media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDocsOAuth2Api",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\n  \"Content-Type\": \"text/html\"\n}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/html",
+        "body": "={{ $('Customized Resume').item.json.output[0].content[0].text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2160,
+        -16
+      ],
+      "id": "fb470dcf-2b5a-4cdc-a175-21dfd32e55a7",
+      "name": "HTTP Request",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "{{GOOGLE_DOCS_CREDENTIAL_ID}}",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "{{GSHEETS_DATABASE_ID}}",
+          "mode": "list",
+          "cachedResultName": "CV-Automation-Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/{{GSHEETS_DATABASE_ID}}/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "April",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/{{GSHEETS_DATABASE_ID}}/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Job Post Link": "={{ $('Scrape Jobs').item.json.link }}",
+            "Job Title": "={{ $('Scrape Jobs').item.json.title }}",
+            "Company Name": "={{ $('Scrape Jobs').item.json.companyName }}",
+            "Posted At": "={{ $('Scrape Jobs').item.json.postedAt }}",
+            "Seniority Level": "={{ $('Scrape Jobs').item.json.seniorityLevel }}",
+            "Company Website": "={{ $('Scrape Jobs').item.json.companyWebsite }}",
+            "Work Hour": "={{ $('Scrape Jobs').item.json.employmentType }}",
+            "No Applicants": "={{ $('Scrape Jobs').item.json.applicantsCount }}",
+            "Application URL": "={{ $('Scrape Jobs').item.json.applyUrl }}",
+            "Job Description": "={{ $('Scrape Jobs').item.json.descriptionText }}",
+            "Resume URL": "=https://docs.google.com/document/d/{{ $('Create a document').item.json.id }}/edit"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Job Post Link",
+              "displayName": "Job Post Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Job Title",
+              "displayName": "Job Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Seniority Level",
+              "displayName": "Seniority Level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Posted At",
+              "displayName": "Posted At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company Website",
+              "displayName": "Company Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Work Hour",
+              "displayName": "Work Hour",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Job Description",
+              "displayName": "Job Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "No Applicants",
+              "displayName": "No Applicants",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Resume URL",
+              "displayName": "Resume URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Application URL",
+              "displayName": "Application URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2384,
+        -16
+      ],
+      "id": "97727838-407b-494c-8b02-9abdd85b362c",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{GOOGLE_SHEETS_CREDENTIAL_ID}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "={{RESUME_GDOC_URL}}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        864,
+        -304
+      ],
+      "id": "c94dfa12-656f-4553-ac73-0ac53570560b",
+      "name": "Get a Resume",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "{{GOOGLE_DOCS_CREDENTIAL_ID}}",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=#Overview\nI am looking for jobs. your task is to filter them based on a list of attributes and skills that I have. Some jobs may not be relevant, which is why I want you to go through each of them and let me know whether or not I am a Okay fit. My resume is in German language so you look for german keywords from the job description.\n\nBelow is my resume\n{{ $json.content }}\n\n##job description\n\n{{ $('Scrape Jobs').item.json.descriptionText }}\n\nrespond in this Json format\n\n{\"verdict\":\"true or false\",\"reason\":\"reasonForVerdict\"}\n\nIf I'm a fit return true\nIf I'm not a fit return false"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        1072,
+        -304
+      ],
+      "id": "f603e920-5138-4a48-bb32-139f91bd1cd2",
+      "name": "checks relevancy",
+      "credentials": {
+        "openAiApi": {
+          "id": "{{OPENAI_CREDENTIAL_ID}}",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Job Searching Phase",
+        "height": 256,
+        "width": 608
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -144,
+        -80
+      ],
+      "typeVersion": 1,
+      "id": "a3508142-235d-4f71-aa63-7f3ea2ac1605",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Job Relevancy filtering process",
+        "height": 288,
+        "width": 1056,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        528,
+        -400
+      ],
+      "typeVersion": 1,
+      "id": "3eedfa02-b883-4ec6-a7c1-4c7b6c247307",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "Resume Optimization Process",
+        "height": 272,
+        "width": 1120,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1504,
+        -96
+      ],
+      "typeVersion": 1,
+      "id": "03bae15b-1e6d-4749-bbcf-45b005d60580",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Job Search URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Search URL": {
+      "main": [
+        [
+          {
+            "node": "Scrape Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Jobs": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Get a Resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Customized Resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customized Resume": {
+      "main": [
+        [
+          {
+            "node": "Create a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a document": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a Resume": {
+      "main": [
+        [
+          {
+            "node": "checks relevancy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "checks relevancy": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "348c795a-d7a4-4e66-a170-2b1652d3eb67",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "template"
+  },
+  "id": "fstCTQJqhnia7qmE",
+  "tags": [
+    {
+      "updatedAt": "2026-04-10T03:23:37.150Z",
+      "createdAt": "2026-04-10T03:23:37.150Z",
+      "id": "XlYP9fwAj1N4xOlM",
+      "name": "rk2026resume"
+    }
+  ]
+}
