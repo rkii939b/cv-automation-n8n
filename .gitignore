@@ -1,0 +1,64 @@
+# n8n local data
+.n8n/
+n8n_data/
+data/
+database.sqlite
+database.sqlite-*
+*.sqlite
+*.sqlite3
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Credentials and tokens
+credentials/
+secrets/
+*.pem
+*.key
+*.crt
+*.p12
+*.json.key
+service-account.json
+google-credentials.json
+oauth-token.json
+token.json
+tokens.json
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker local files
+docker-compose.override.yml
+.docker/
+*.pid
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python cache, if you use helper scripts
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node dependencies, if you add custom nodes/scripts
+node_modules/
+dist/
+build/
+
+# Generated documents/reports
+outputs/
+generated/
+reports/
+*.docx
+*.pdf
+*.xlsx
